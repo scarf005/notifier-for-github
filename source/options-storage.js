@@ -9,7 +9,8 @@ const optionsStorage = new OptionsSync({
 		onlyParticipating: false,
 		reuseTabs: false,
 		updateCountOnNavigation: false,
-		filterNotifications: false
+		filterNotifications: false,
+		regexFilter: ''
 	},
 	migrations: [
 		OptionsSync.migrations.removeUnused

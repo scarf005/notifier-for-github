@@ -12,14 +12,21 @@
 			<h4>Root URL</h4>
 			<input type="url" name="rootUrl" placeholder="e.g. https://github.yourco.com/">
 		</label>
-		<p class="small">Specify the root URL to your GitHub Enterprise. For public GitHub instance this should be `https://github.com`</p>
+		<p class="small">Specify the root URL to your GitHub Enterprise. For public GitHub instance this should be
+			`https://github.com`</p>
 
 		<label>
 			<h4>Token</h4>
-			<input type="text" name="token" placeholder="ghp_a1b2c3d4e5f6g7h8i9j0a1b2c3d4e5f6g7h8" pattern="[\da-f]{40}|ghp_\w{36,251}" spellcheck="false">
+			<input type="text" name="token" placeholder="ghp_a1b2c3d4e5f6g7h8i9j0a1b2c3d4e5f6g7h8"
+				pattern="[\da-f]{40}|ghp_\w{36,251}" spellcheck="false">
 		</label>
-		<p class="small">For public repositories, <a href="https://github.com/settings/tokens/new?scopes=notifications&description=Notifier for GitHub extension" target="_blank">create a token</a> with the <strong>notifications</strong> permission and specify it.</p>
-		<p class="small">If you want notifications for private repositories, you'll need to <a href="https://github.com/settings/tokens/new?scopes=notifications,repo&description=Notifier for GitHub extension" target="_blank">create a token</a> with the <strong>notifications</strong> and <strong>repo</strong> permissions.</p>
+		<p class="small">For public repositories, <a
+				href="https://github.com/settings/tokens/new?scopes=notifications&description=Notifier for GitHub extension"
+				target="_blank">create a token</a> with the <strong>notifications</strong> permission and specify it.</p>
+		<p class="small">If you want notifications for private repositories, you'll need to <a
+				href="https://github.com/settings/tokens/new?scopes=notifications,repo&description=Notifier for GitHub extension"
+				target="_blank">create a token</a> with the <strong>notifications</strong> and <strong>repo</strong>
+			permissions.</p>
 	</section>
 
 	<hr>
@@ -68,13 +75,20 @@
 			<input type="checkbox" name="filterNotifications">
 			Filter desktop notifications you receive by owner or repository
 		</label>
+		<label>
+			<h4>Regex Filter</h4>
+			<input type="text" name="regexFilter" placeholder="e.g. version packages|dependabot\[bot\]" spellcheck="false">
+		</label>
+		<p class="small">Block notifications with titles matching this regular expression. This helps filter out
+			notifications from automation bots. Leave empty to disable regex filtering.</p>
 	</section>
 </form>
 
 <form id="repositories-form">
 	<p class="small">
 		<span>Select the repositories you want to receive notifications for.</span>
-		<span id="reload-repositories" class="loading"> <a href="#null">Reload repositories</a> <span class="loader"></span></span>
+		<span id="reload-repositories" class="loading"> <a href="#null">Reload repositories</a> <span
+				class="loader"></span></span>
 	</p>
 	<p id="error-message" class="small hidden"></p>
 	<div class="repo-wrapper"></div>

@@ -2,12 +2,12 @@ import delay from 'delay';
 import browser from 'webextension-polyfill';
 import optionsStorage from '../options-storage.js';
 import repositoriesStorage from '../repositories-storage.js';
-import {parseFullName} from '../util.js';
-import {makeApiRequest, getNotifications, getTabUrl, getGitHubOrigin} from './api.js';
-import {getNotificationReasonText} from './defaults.js';
-import {openTab} from './tabs-service.js';
+import { parseFullName } from '../util.js';
+import { makeApiRequest, getNotifications, getTabUrl, getGitHubOrigin } from './api.js';
+import { getNotificationReasonText } from './defaults.js';
+import { openTab } from './tabs-service.js';
 import localStore from './local-store.js';
-import {queryPermission} from './permissions-service.js';
+import { queryPermission } from './permissions-service.js';
 
 function getLastReadForNotification(notification) {
 	// Extract the specific fragment URL for a notification
@@ -33,18 +33,18 @@ async function issueOrPRHandler(notification) {
 		try {
 			// Try to get the latest comment that the user has not read
 			const lastRead = getLastReadForNotification(notification);
-			const {json: comments} = await makeApiRequest(`${url.pathname}/comments`, {
+			const { json: comments } = await makeApiRequest(`${url.pathname}/comments`, {
 				since: lastRead,
 				per_page: 1 // eslint-disable-line camelcase
 			});
 
-			const comment = comments[0];
+			const comment = comments[ 0 ];
 			if (comment) {
 				return comment.html_url;
 			}
 
 			// If there are not comments or events, then just open the url
-			const {json: response} = await makeApiRequest(url.pathname);
+			const { json: response } = await makeApiRequest(url.pathname);
 			const targetUrl = response.message === 'Not Found' ? await getTabUrl() : response.html_url;
 			return targetUrl;
 		} catch {
@@ -86,7 +86,7 @@ export async function openNotification(notificationId) {
 	await removeNotification(notificationId);
 
 	try {
-		const urlToOpen = await notificationHandlers[notification.subject.type](notification);
+		const urlToOpen = await notificationHandlers[ notification.subject.type ](notification);
 		return openTab(urlToOpen);
 	} catch {
 		return openTab(await getTabUrl());
@@ -136,17 +136,27 @@ export async function playNotificationSound() {
 
 export async function checkNotifications(lastModified) {
 	try {
-		let notifications = await getNotifications({lastModified});
-		const {showDesktopNotif, playNotifSound, filterNotifications} = await optionsStorage.getAll();
+		let notifications = await getNotifications({ lastModified });
+		const { showDesktopNotif, playNotifSound, filterNotifications, regexFilter } = await optionsStorage.getAll();
 
 		if (filterNotifications) {
 			const repositories = await repositoriesStorage.getAll();
 			/* eslint-disable camelcase */
-			notifications = notifications.filter(({repository: {full_name}}) => {
-				const {owner, repository} = parseFullName(full_name);
-				return Boolean(repositories[owner] && repositories[owner][repository]);
+			notifications = notifications.filter(({ repository: { full_name } }) => {
+				const { owner, repository } = parseFullName(full_name);
+				return Boolean(repositories[ owner ] && repositories[ owner ][ repository ]);
 			});
 			/* eslint-enable camelcase */
+		}
+
+		if (regexFilter?.trim()) {
+			try {
+				const regex = new RegExp(regexFilter, 'i');
+				notifications = notifications.filter(notification => !regex.test(notification.subject.title));
+			} catch (error) {
+				console.warn('Invalid regex filter pattern:', regexFilter, error);
+				// Continue without regex filtering if pattern is invalid
+			}
 		}
 
 		if (playNotifSound && notifications.length > 0) {

@@ -1,9 +1,9 @@
 import optionsStorage from '../options-storage.js';
-import {parseLinkHeader} from '../util.js';
+import { parseLinkHeader } from '../util.js';
 
 export async function getGitHubOrigin() {
-	const {rootUrl} = await optionsStorage.getAll();
-	const {origin} = new URL(rootUrl);
+	const { rootUrl } = await optionsStorage.getAll();
+	const { origin } = new URL(rootUrl);
 
 	// TODO: Drop `api.github.com` check when dropping migrations
 	if (origin === 'https://api.github.com' || origin === 'https://github.com') {
@@ -14,15 +14,15 @@ export async function getGitHubOrigin() {
 }
 
 export async function getTabUrl() {
-	const {onlyParticipating} = await optionsStorage.getAll();
+	const { onlyParticipating } = await optionsStorage.getAll();
 	const useParticipating = onlyParticipating ? '/participating' : '';
 
 	return `${await getGitHubOrigin()}/notifications${useParticipating}`;
 }
 
 export async function getApiUrl() {
-	const {rootUrl} = await optionsStorage.getAll();
-	const {origin} = new URL(rootUrl);
+	const { rootUrl } = await optionsStorage.getAll();
+	const { origin } = new URL(rootUrl);
 
 	// TODO: Drop `api.github.com` check when dropping migrations
 	if (origin === 'https://api.github.com' || origin === 'https://github.com') {
@@ -39,7 +39,7 @@ export async function getParsedUrl(endpoint, parameters) {
 }
 
 export async function getHeaders() {
-	const {token} = await optionsStorage.getAll();
+	const { token } = await optionsStorage.getAll();
 
 	if (!token) {
 		throw new Error('missing token');
@@ -65,7 +65,7 @@ export async function makeApiRequest(endpoint, parameters) {
 		return Promise.reject(new Error('network error'));
 	}
 
-	const {status, headers} = response;
+	const { status, headers } = response;
 
 	if (status >= 500) {
 		return Promise.reject(new Error('server error'));
@@ -86,8 +86,8 @@ export async function makeApiRequest(endpoint, parameters) {
 	}
 }
 
-export async function getNotificationResponse({page = 1, maxItems = 100, lastModified = ''}) {
-	const {onlyParticipating} = await optionsStorage.getAll();
+export async function getNotificationResponse({ page = 1, maxItems = 100, lastModified = '' }) {
+	const { onlyParticipating } = await optionsStorage.getAll();
 	const parameters = {
 		page,
 		per_page: maxItems // eslint-disable-line camelcase
@@ -104,16 +104,16 @@ export async function getNotificationResponse({page = 1, maxItems = 100, lastMod
 	return makeApiRequest('/notifications', parameters);
 }
 
-export async function getNotifications({page, maxItems, lastModified, notifications = []}) {
-	const {headers, json} = await getNotificationResponse({page, maxItems, lastModified});
-	notifications = [...notifications, ...json];
+export async function getNotifications({ page, maxItems, lastModified, notifications = [] }) {
+	const { headers, json } = await getNotificationResponse({ page, maxItems, lastModified });
+	notifications = [ ...notifications, ...json ];
 
-	const {next} = parseLinkHeader(headers.get('Link'));
+	const { next } = parseLinkHeader(headers.get('Link'));
 	if (!next) {
 		return notifications;
 	}
 
-	const {searchParams} = new URL(next);
+	const { searchParams } = new URL(next);
 	return getNotifications({
 		page: searchParams.get('page'),
 		maxItems: searchParams.get('per_page'),
@@ -123,7 +123,32 @@ export async function getNotifications({page, maxItems, lastModified, notificati
 }
 
 export async function getNotificationCount() {
-	const {headers, json: notifications} = await getNotificationResponse({maxItems: 1});
+	const { regexFilter } = await optionsStorage.getAll();
+
+	// If regex filter is set, we need to fetch all notifications to apply filtering
+	if (regexFilter?.trim()) {
+		try {
+			const notifications = await getNotifications({});
+			const regex = new RegExp(regexFilter, 'i');
+			const filteredNotifications = notifications.filter(notification => !regex.test(notification.subject.title));
+
+			const { headers } = await getNotificationResponse({ maxItems: 1 });
+			const interval = Number(headers.get('X-Poll-Interval'));
+			const lastModified = (new Date(headers.get('Last-Modified'))).toUTCString();
+
+			return {
+				count: filteredNotifications.length,
+				interval,
+				lastModified
+			};
+		} catch (error) {
+			console.warn('Error applying regex filter to notification count:', error);
+			// Fall back to unfiltered count if regex fails
+		}
+	}
+
+	// Original efficient implementation for when no regex filter is set
+	const { headers, json: notifications } = await getNotificationResponse({ maxItems: 1 });
 
 	const interval = Number(headers.get('X-Poll-Interval'));
 	const lastModified = (new Date(headers.get('Last-Modified'))).toUTCString();
@@ -137,8 +162,8 @@ export async function getNotificationCount() {
 		};
 	}
 
-	const {last} = parseLinkHeader(linkHeader);
-	const {searchParams} = new URL(last);
+	const { last } = parseLinkHeader(linkHeader);
+	const { searchParams } = new URL(last);
 
 	// We get notification count by asking the API to give us only one notification
 	// for each page, then the last page number gives us the count
